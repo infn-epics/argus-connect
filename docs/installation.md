@@ -9,7 +9,7 @@ You need Kubernetes 1.27 or later, `kubectl` with administrator rights on it, an
 |---|---|
 | Keycloak's `epik8s` realm, reached inside the cluster | `keycloak.keycloak.svc.cluster.local:8080` |
 | The shared nginx and its wildcard certificate | `argus-connect.k8sda.lnf.infn.it` |
-| A volume that several nodes can write, for attachments | `cephfs-rwx`, 20 GB |
+| A volume that several nodes can write, for attachments | `nfs20t`, 20 GB |
 | A volume for PostgreSQL | `local-path-retain`, 10 GB, on one node |
 | Memory | about 250 MB in all when quiet |
 

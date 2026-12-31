@@ -25,7 +25,9 @@ corsOrigins:
   - https://euaps-dashboard.k8sda.lnf.infn.it
 
 attachments:
-  storageClass: cephfs-rwx
+  # Not cephfs-rwx: the Ceph server is not in service yet (2026-12-31). The nightly backup is on this same NFS server, so when
+  # Ceph works, moving the files there would keep them apart from their copy.
+  storageClass: nfs20t
 postgres:
   # Kept when the claim is deleted, on the disk of one node: the one the *.k8sda names lead to, which also has the Knowledge
   # Hub's database. Nothing is reached without that node anyway, so the database adds no other to depend on.
