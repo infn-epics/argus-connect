@@ -27,8 +27,11 @@ corsOrigins:
 attachments:
   storageClass: cephfs-rwx
 postgres:
-  # Kept when the claim is deleted; on the node the pod first runs on, as the Knowledge Hub's.
+  # Kept when the claim is deleted, on the disk of one node: the one the *.k8sda names lead to, which also has the Knowledge
+  # Hub's database. Nothing is reached without that node anyway, so the database adds no other to depend on.
   storageClass: local-path-retain
+  nodeSelector:
+    kubernetes.io/hostname: plk8sdadom001.lnf.infn.it
 
 networkPolicy:
   ingressFrom:

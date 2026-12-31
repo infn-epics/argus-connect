@@ -36,18 +36,18 @@ private: make it public, or create a pull Secret in the namespace and name it in
 ## 2. The role for announcements
 
 The realm in epik8s-platform has the new role `connect.broadcast`, but Keycloak reads that file only when it creates the realm.
-In the running one it is added once:
+In the running one it is added once. The command asks for an administrator's name and password (those in the pod's own settings
+are the first installation's, and may have been changed since):
 
 ```sh
-kubectl -n keycloak exec -i deploy/keycloak -- sh -s <<'EOF'
-set -e
-trap 'rm -f /tmp/kcadm.config' EXIT
+kubectl -n keycloak exec -it deploy/keycloak -- sh -c '
+trap "rm -f /tmp/kcadm.config" EXIT
 K="/opt/keycloak/bin/kcadm.sh"; C="--config /tmp/kcadm.config"
-$K config credentials $C --server http://localhost:8080 --realm master --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD"
-$K create roles $C -r epik8s -s name=connect.broadcast -s 'description=Publish announcements to a beamline in ARGUS Connect.'
-$K add-roles $C -r epik8s --rname epik8s-expert --rolename connect.broadcast
-$K get-roles $C -r epik8s --rname epik8s-expert --fields name --format csv --noquotes
-EOF
+printf "Keycloak administrator: "; read -r WHO
+$K config credentials $C --server http://localhost:8080 --realm master --user "$WHO" &&
+$K create roles $C -r epik8s -s name=connect.broadcast -s "description=Publish announcements to a beamline in ARGUS Connect." &&
+$K add-roles $C -r epik8s --rname epik8s-expert --rolename connect.broadcast &&
+$K get-roles $C -r epik8s --rname epik8s-expert --fields name --format csv --noquotes'
 ```
 
 The last line lists what an expert has, `connect.broadcast` included. Administrators have it through expert.
@@ -158,8 +158,9 @@ In epik8s-platform, `values-k8sda.yaml`, under `clusterBackup.centralServices`:
       enabled: true
 ```
 
-Not before step 5: a backup of something that is not there makes the whole nightly job fail. Once the core domain is synced,
-try it now rather than tomorrow:
+Not before step 5: a backup of something that is not there makes the whole nightly job fail. The core
+domain is not synced automatically: in Argo CD, sync only the CronJob `cluster-backup` of `epik8s-platform-core`. Then try it now
+rather than tomorrow:
 
 ```sh
 kubectl -n backup create job --from=cronjob/cluster-backup connect-first-backup
