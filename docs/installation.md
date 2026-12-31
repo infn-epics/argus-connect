@@ -17,10 +17,10 @@ It talks to nothing else: no internet, no EPICS, no alarm server.
 
 ## 1. The repository and the image
 
-Push this repository where Argo CD can read it. On GitHub, a tag builds the image:
+The repository is `infn-epics/argus-connect` on GitHub, and a tag there builds the image:
 
 ```sh
-git tag v0.1.0 && git push origin v0.1.0      # .github/workflows/release.yml: tests, then ghcr.io/<owner>/<repository>:0.1.0
+git tag v0.1.0 && git push origin v0.1.0      # .github/workflows/release.yml: tests, then ghcr.io/infn-epics/argus-connect:0.1.0
 ```
 
 Or build it by hand, for the cluster's processors:
@@ -30,7 +30,7 @@ docker build --platform linux/amd64 --build-arg CONNECT_VERSION=0.1.0 -t <regist
 docker push <registry>/argus-connect:0.1.0
 ```
 
-Write `image.repository` and `image.tag` in `charts/argus-connect/values-k8sda.yaml` and commit. A new package on ghcr.io is
+`charts/argus-connect/values-k8sda.yaml` says which image runs: `image.repository` and `image.tag`. A new package on ghcr.io is
 private: make it public, or create a pull Secret in the namespace and name it in `image.pullSecrets`.
 
 ## 2. The role for announcements
@@ -95,7 +95,7 @@ And the name must lead to the shared nginx (`192.168.108.10`): `dig +short argus
 
 ## 5. Installing
 
-In epik8s-platform, set `repoURL` in `argocd/argus-connect.yaml`, commit, and:
+In epik8s-platform:
 
 ```sh
 kubectl apply -f argocd/argus-connect.yaml

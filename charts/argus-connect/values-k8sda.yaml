@@ -2,8 +2,8 @@
 # and the Knowledge Hub come with ARGUS Field (docs/installation.md, "INFN AAI and the Knowledge Hub").
 
 image:
-  repository: ""                # set both when the first image has been pushed
-  tag: ""
+  repository: ghcr.io/infn-epics/argus-connect    # built by .github/workflows/release.yml
+  tag: "0.1.0"
 
 facilityName: LNF
 scopes: [btf, sparc, euaps]     # as auth.keycloak.beamlines in epik8s-platform
