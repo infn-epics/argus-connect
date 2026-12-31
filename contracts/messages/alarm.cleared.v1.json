@@ -1,0 +1,130 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "argus-connect/alarm.cleared/v1",
+ "additionalProperties": false,
+ "description": "An alarm as the alarm server reported it. That server owns its state: this is a copy, and may be late.",
+ "properties": {
+  "alarm": {
+   "description": "The path in the alarm tree",
+   "maxLength": 400,
+   "title": "Alarm",
+   "type": "string"
+  },
+  "pv": {
+   "anyOf": [
+    {
+     "maxLength": 200,
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Pv"
+  },
+  "severity": {
+   "enum": [
+    "ok",
+    "info",
+    "minor",
+    "major",
+    "invalid",
+    "critical"
+   ],
+   "title": "Severity",
+   "type": "string"
+  },
+  "previous_severity": {
+   "anyOf": [
+    {
+     "enum": [
+      "ok",
+      "info",
+      "minor",
+      "major",
+      "invalid",
+      "critical"
+     ],
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Previous Severity"
+  },
+  "status": {
+   "anyOf": [
+    {
+     "maxLength": 100,
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Status"
+  },
+  "value": {
+   "anyOf": [
+    {
+     "maxLength": 200,
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Value"
+  },
+  "message": {
+   "anyOf": [
+    {
+     "maxLength": 1000,
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Message"
+  },
+  "occurred_at": {
+   "format": "date-time",
+   "title": "Occurred At",
+   "type": "string"
+  },
+  "acknowledged_by": {
+   "anyOf": [
+    {
+     "maxLength": 200,
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Acknowledged By"
+  },
+  "count": {
+   "default": 1,
+   "description": "How many alarms this message stands for, when grouped",
+   "minimum": 1,
+   "title": "Count",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "alarm",
+  "severity",
+  "occurred_at"
+ ],
+ "title": "alarm.cleared v1",
+ "type": "object"
+}

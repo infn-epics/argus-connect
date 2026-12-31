@@ -1,0 +1,44 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "argus-connect/logbook.entry/v1",
+ "additionalProperties": false,
+ "properties": {
+  "entry_id": {
+   "maxLength": 60,
+   "title": "Entry Id",
+   "type": "string"
+  },
+  "title": {
+   "maxLength": 300,
+   "title": "Title",
+   "type": "string"
+  },
+  "logbooks": {
+   "items": {
+    "type": "string"
+   },
+   "maxItems": 20,
+   "title": "Logbooks",
+   "type": "array"
+  },
+  "excerpt": {
+   "anyOf": [
+    {
+     "maxLength": 2000,
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Excerpt"
+  }
+ },
+ "required": [
+  "entry_id",
+  "title"
+ ],
+ "title": "logbook.entry v1",
+ "type": "object"
+}

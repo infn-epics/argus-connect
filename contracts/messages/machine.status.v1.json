@@ -1,0 +1,58 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "argus-connect/machine.status/v1",
+ "additionalProperties": false,
+ "description": "What the machine, or a part of it, is doing now.",
+ "properties": {
+  "state": {
+   "description": "For example `beam on`, `shutdown`, `access`",
+   "maxLength": 100,
+   "title": "State",
+   "type": "string"
+  },
+  "previous": {
+   "anyOf": [
+    {
+     "maxLength": 100,
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Previous"
+  },
+  "since": {
+   "anyOf": [
+    {
+     "format": "date-time",
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Since"
+  },
+  "details": {
+   "anyOf": [
+    {
+     "maxLength": 2000,
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Details"
+  }
+ },
+ "required": [
+  "state"
+ ],
+ "title": "machine.status v1",
+ "type": "object"
+}

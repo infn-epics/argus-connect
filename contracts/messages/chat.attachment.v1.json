@@ -1,0 +1,9 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "argus-connect/chat.attachment/v1",
+ "additionalProperties": false,
+ "description": "Files, with or without a text. The files are the message's `attachments`.",
+ "properties": {},
+ "title": "chat.attachment v1",
+ "type": "object"
+}

@@ -1,0 +1,23 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "argus-connect/asset.reference/v1",
+ "additionalProperties": false,
+ "description": "A record of the Knowledge Hub, shown in the conversation. The record is the first of the message's `refs`.",
+ "properties": {
+  "note": {
+   "anyOf": [
+    {
+     "maxLength": 1000,
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Note"
+  }
+ },
+ "title": "asset.reference v1",
+ "type": "object"
+}

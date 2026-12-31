@@ -1,0 +1,44 @@
+# The LNF k8sda cluster, namespace argus-connect. For the pilot: the dashboards' sign-in only (the epik8s realm). INFN AAI
+# and the Knowledge Hub come with ARGUS Field (docs/installation.md, "INFN AAI and the Knowledge Hub").
+
+image:
+  repository: ""                # set both when the first image has been pushed
+  tag: ""
+
+facilityName: LNF
+scopes: [btf, sparc, euaps]     # as auth.keycloak.beamlines in epik8s-platform
+
+providers:
+  - kind: roles
+    label: EPIK8s
+    issuer: https://keycloak.k8sda.lnf.infn.it/realms/epik8s
+    audience: epik8s-services
+    # Inside the cluster: no certificate to trust, and nothing to change if the public name moves.
+    jwks_uri: http://keycloak.keycloak.svc.cluster.local:8080/realms/epik8s/protocol/openid-connect/certs
+
+host: argus-connect.k8sda.lnf.infn.it
+ingress:
+  className: nginx              # the wildcard certificate is the controller's default
+corsOrigins:
+  - https://btf-dashboard.k8sda.lnf.infn.it
+  - https://sparc-dashboard.k8sda.lnf.infn.it
+  - https://euaps-dashboard.k8sda.lnf.infn.it
+
+attachments:
+  storageClass: cephfs-rwx
+postgres:
+  # Kept when the claim is deleted; on the node the pod first runs on, as the Knowledge Hub's.
+  storageClass: local-path-retain
+
+networkPolicy:
+  ingressFrom:
+    - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+      podSelector: {matchLabels: {app.kubernetes.io/name: rke2-ingress-nginx}}
+  egress:
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: keycloak}}
+          podSelector: {matchLabels: {app: keycloak}}
+      ports: [{protocol: TCP, port: 8080}]
+
+metrics:
+  enabled: true

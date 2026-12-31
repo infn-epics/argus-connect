@@ -1,0 +1,80 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "argus-connect/maintenance.event/v1",
+ "additionalProperties": false,
+ "properties": {
+  "title": {
+   "maxLength": 200,
+   "title": "Title",
+   "type": "string"
+  },
+  "state": {
+   "enum": [
+    "planned",
+    "started",
+    "finished",
+    "cancelled"
+   ],
+   "title": "State",
+   "type": "string"
+  },
+  "starts_at": {
+   "anyOf": [
+    {
+     "format": "date-time",
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Starts At"
+  },
+  "ends_at": {
+   "anyOf": [
+    {
+     "format": "date-time",
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Ends At"
+  },
+  "ticket": {
+   "anyOf": [
+    {
+     "maxLength": 60,
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Ticket"
+  },
+  "details": {
+   "anyOf": [
+    {
+     "maxLength": 4000,
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Details"
+  }
+ },
+ "required": [
+  "title",
+  "state"
+ ],
+ "title": "maintenance.event v1",
+ "type": "object"
+}

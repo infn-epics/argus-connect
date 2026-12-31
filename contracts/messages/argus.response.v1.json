@@ -1,0 +1,104 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "argus-connect/argus.response/v1",
+ "$defs": {
+  "Source": {
+   "additionalProperties": false,
+   "properties": {
+    "title": {
+     "maxLength": 300,
+     "title": "Title",
+     "type": "string"
+    },
+    "kind": {
+     "maxLength": 40,
+     "title": "Kind",
+     "type": "string"
+    },
+    "uid": {
+     "anyOf": [
+      {
+       "maxLength": 100,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Uid"
+    },
+    "url": {
+     "anyOf": [
+      {
+       "maxLength": 1000,
+       "pattern": "^https?://",
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Url"
+    }
+   },
+   "required": [
+    "title",
+    "kind"
+   ],
+   "title": "Source",
+   "type": "object"
+  }
+ },
+ "additionalProperties": false,
+ "description": "An answer of ARGUS to somebody. The answer is the message's `text`.",
+ "properties": {
+  "question_id": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Question Id"
+  },
+  "state": {
+   "default": "done",
+   "enum": [
+    "writing",
+    "done",
+    "stopped",
+    "failed"
+   ],
+   "title": "State",
+   "type": "string"
+  },
+  "model": {
+   "anyOf": [
+    {
+     "maxLength": 100,
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Model"
+  },
+  "sources": {
+   "items": {
+    "$ref": "#/$defs/Source"
+   },
+   "maxItems": 50,
+   "title": "Sources",
+   "type": "array"
+  }
+ },
+ "title": "argus.response v1",
+ "type": "object"
+}

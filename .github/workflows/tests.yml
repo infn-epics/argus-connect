@@ -1,0 +1,36 @@
+# On every pull request, and before every release (release.yml).
+name: tests
+
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        # The chart's (charts/argus-connect/values.yaml).
+        image: mirror.gcr.io/library/postgres:16-trixie
+        env: {POSTGRES_USER: connect, POSTGRES_PASSWORD: connect, POSTGRES_DB: connect}
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U connect" --health-interval 5s --health-retries 10
+    defaults:
+      run: {working-directory: backend}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip, cache-dependency-path: backend/requirements*.txt}
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+        env: {DATABASE_URL: "postgresql://connect:connect@127.0.0.1:5432/connect"}
+
+  chart:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: helm lint charts/argus-connect -f charts/argus-connect/values-k8sda.yaml --set image.repository=x,image.tag=x
+      - run: helm template argus-connect charts/argus-connect -f charts/argus-connect/values-k8sda.yaml --set image.repository=x,image.tag=x > /dev/null

@@ -1,0 +1,70 @@
+{{- if .Values.networkPolicy.enabled }}
+{{- $np := .Values.networkPolicy }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: argus-connect-default-deny
+  labels: {{- include "connect.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# The API: in from the ingress controller, and Prometheus on the metrics' port only.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: argus-connect-api
+  labels: {{- include "connect.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {app: argus-connect-api}
+  policyTypes: [Ingress]
+  ingress:
+    - from: {{- toYaml (required "networkPolicy.ingressFrom is required: the ingress controller's pods" $np.ingressFrom) | nindent 8 }}
+      ports: [{protocol: TCP, port: 8080}]
+    {{- if .Values.metrics.enabled }}
+    - from: {{- toYaml $np.prometheusFrom | nindent 8 }}
+      ports: [{protocol: TCP, port: {{ .Values.metrics.port }}}]
+    {{- end }}
+---
+# The API and the clean-up: out to the cluster's DNS, the database and what networkPolicy.egress names.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: argus-connect-egress
+  labels: {{- include "connect.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {argus-connect/database: client}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {{ toJson $np.dnsPodLabels }}}
+      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
+    {{- if .Values.postgres.enabled }}
+    - to:
+        - podSelector: {matchLabels: {app: argus-connect-postgres}}
+      ports: [{protocol: TCP, port: 5432}]
+    {{- end }}
+    {{- with $np.egress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+{{- if .Values.postgres.enabled }}
+---
+# The database: in from those two, out to nowhere.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: argus-connect-postgres
+  labels: {{- include "connect.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {app: argus-connect-postgres}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {argus-connect/database: client}}
+      ports: [{protocol: TCP, port: 5432}]
+{{- end }}
+{{- end }}

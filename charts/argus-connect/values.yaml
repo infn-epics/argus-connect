@@ -1,0 +1,102 @@
+# Defaults. What an installation decides is in a file of its own, such as values-k8sda.yaml.
+# docs/installation.md goes through it step by step.
+
+# Made by hand, never in Git: database-url, token-pepper, and postgres-password when postgres.enabled.
+existingSecret: argus-connect-secrets
+
+image:
+  repository: ""                # required: where the image of backend/Dockerfile was pushed
+  tag: ""                       # required
+  pullPolicy: IfNotPresent
+  pullSecrets: []               # names of Secrets, for a private registry
+
+replicas: 2
+
+# The facility's name, as it appears in the names of its channels.
+facilityName: Facility
+# The beamlines, as they are called in the `beamlines` of the tokens. Each gets a channel and its announcements. A beamline
+# that is not here gives nobody any right.
+scopes: []
+
+# Who may sign in: the entries of CONNECT_OIDC_PROVIDERS (backend/app/config.py). At least one.
+#   - kind: roles               # rights come from the token's `roles` and `beamlines` (the epik8s realm)
+#     issuer: https://keycloak.example.org/realms/epik8s
+#     audience: epik8s-services
+#     jwks_uri: http://keycloak.keycloak.svc:8080/realms/epik8s/protocol/openid-connect/certs     # default: at the issuer
+#   - kind: hub                 # rights come from the ARGUS Knowledge Hub's workspaces (INFN AAI)
+#     issuer: https://idp.example.org/auth/realms/aai
+#     audience: argus-knowledge-hub
+#     hub_url: https://argus-hub-api.example.org
+#     scopes: {btf-lab: btf}    # workspace: beamline
+#     email_domains: ["infn.it", "*.infn.it"]
+providers: []
+
+# The sites whose pages may call it: the dashboards, as https://<host>, without a path.
+corsOrigins: []
+
+# How long messages are kept, unless their channel says otherwise (0: for ever), and entries of the audit log.
+retentionDays: 365
+auditDays: 730
+# Messages, reactions and the like that one person may send in a minute, to each replica.
+writesPerMinute: 120
+
+host: ""                        # required
+ingress:
+  className: nginx
+  annotations: {}
+  # Without either, the controller's default certificate is served (on k8sda, the *.k8sda.lnf.infn.it wildcard).
+  tlsSecretName: ""
+  clusterIssuer: ""             # cert-manager's, with tlsSecretName
+
+api:
+  # More environment, for example HTTPS_PROXY and NO_PROXY where the internet is behind one.
+  env: {}
+  nodeSelector: {}
+  resources:
+    requests: {cpu: 100m, memory: 192Mi}
+    limits: {memory: 768Mi}
+
+# Every replica and the daily clean-up mount it, on whatever node they are: hence ReadWriteMany.
+attachments:
+  maxMegabytes: 25              # one file
+  size: 20Gi
+  storageClass: ""              # empty: the cluster's default
+  accessMode: ReadWriteMany
+
+# One PostgreSQL, for this service only. false: `database-url` leads to one that is elsewhere (PostgreSQL 14 or later).
+postgres:
+  enabled: true
+  # The Debian release is part of the tag on purpose: another one sorts text differently, which breaks existing indexes.
+  image: mirror.gcr.io/library/postgres:16-trixie
+  database: connect
+  user: connect
+  size: 10Gi
+  storageClass: ""
+  nodeSelector: {}
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {memory: 1Gi}
+
+# What is past its time goes, once a day (backend/app/maintenance.py). UTC.
+maintenance:
+  schedule: "30 3 * * *"
+
+# Closed both ways, then opened where it is needed. false only where the cluster's network does not enforce policies.
+networkPolicy:
+  enabled: true
+  # The ingress controller's pods: NetworkPolicy "from" entries. Required.
+  ingressFrom: []
+  prometheusFrom:
+    - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}
+      podSelector: {matchLabels: {app.kubernetes.io/name: prometheus}}
+  dnsPodLabels: {k8s-app: kube-dns}
+  # Where the API goes besides its database: NetworkPolicy "egress" rules. The sign-in services' keys at least.
+  egress: []
+
+# For a cluster with the Prometheus operator: the API's metrics, on a port no ingress leads to, and alerts.
+metrics:
+  enabled: false
+  port: 9100
+  # What the Prometheus picks monitors and rules by (kube-prometheus-stack: release: <its release>).
+  monitorLabels: {release: prometheus}
+  interval: 30s

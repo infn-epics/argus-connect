@@ -1,0 +1,61 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "argus-connect/system.event/v1",
+ "additionalProperties": false,
+ "description": "The cluster and the services, not the machine.",
+ "properties": {
+  "title": {
+   "maxLength": 200,
+   "title": "Title",
+   "type": "string"
+  },
+  "component": {
+   "anyOf": [
+    {
+     "maxLength": 200,
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Component"
+  },
+  "state": {
+   "anyOf": [
+    {
+     "enum": [
+      "firing",
+      "resolved",
+      "done"
+     ],
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "State"
+  },
+  "details": {
+   "anyOf": [
+    {
+     "maxLength": 4000,
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Details"
+  }
+ },
+ "required": [
+  "title"
+ ],
+ "title": "system.event v1",
+ "type": "object"
+}

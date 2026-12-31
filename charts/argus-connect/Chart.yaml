@@ -1,0 +1,8 @@
+apiVersion: v2
+name: argus-connect
+description: >-
+  ARGUS Connect: conversations, announcements and the operational feed of an EPIK8s facility. The API on several
+  replicas, its PostgreSQL, a volume for attachments and the daily clean-up.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

@@ -1,0 +1,9 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "argus-connect/chat.text/v1",
+ "additionalProperties": false,
+ "description": "A person's message. The text is the message's `text`; there is nothing else.",
+ "properties": {},
+ "title": "chat.text v1",
+ "type": "object"
+}

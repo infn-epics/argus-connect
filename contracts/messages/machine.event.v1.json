@@ -1,0 +1,81 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "argus-connect/machine.event/v1",
+ "additionalProperties": false,
+ "properties": {
+  "title": {
+   "maxLength": 200,
+   "title": "Title",
+   "type": "string"
+  },
+  "kind": {
+   "anyOf": [
+    {
+     "maxLength": 60,
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "description": "The producer's own name for it",
+   "title": "Kind"
+  },
+  "details": {
+   "anyOf": [
+    {
+     "maxLength": 4000,
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Details"
+  },
+  "occurred_at": {
+   "anyOf": [
+    {
+     "format": "date-time",
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Occurred At"
+  },
+  "values": {
+   "additionalProperties": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "number"
+     },
+     {
+      "type": "integer"
+     },
+     {
+      "type": "boolean"
+     },
+     {
+      "type": "null"
+     }
+    ]
+   },
+   "description": "At most a few, as read at that moment",
+   "title": "Values",
+   "type": "object"
+  }
+ },
+ "required": [
+  "title"
+ ],
+ "title": "machine.event v1",
+ "type": "object"
+}

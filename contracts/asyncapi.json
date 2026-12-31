@@ -1,0 +1,1605 @@
+{
+ "asyncapi": "3.0.0",
+ "info": {
+  "title": "ARGUS Connect live connection",
+  "version": "1.0.0",
+  "description": "JSON text frames. The client sends `hello` first, calls POST /v1/sync after each `welcome` and `resync`, and pings every `heartbeat_seconds`. A frame of a type it does not know is ignored. Close codes: 4400 The first frame was not a valid hello; 4401 The sign-in is not valid or has ended; 4403 The account has no role here; 4408 No frame arrived in time; 4413 The client reads too slowly; 4503 What the person may read cannot be checked now: try again; 1012 the server restarts, connect again."
+ },
+ "channels": {
+  "live": {
+   "address": "/v1/ws",
+   "messages": {
+    "Hello": {
+     "$ref": "#/components/messages/Hello"
+    },
+    "Auth": {
+     "$ref": "#/components/messages/Auth"
+    },
+    "Ping": {
+     "$ref": "#/components/messages/Ping"
+    },
+    "Typing": {
+     "$ref": "#/components/messages/Typing"
+    },
+    "Delivered": {
+     "$ref": "#/components/messages/Delivered"
+    },
+    "Welcome": {
+     "$ref": "#/components/messages/Welcome"
+    },
+    "Pong": {
+     "$ref": "#/components/messages/Pong"
+    },
+    "MessageFrame": {
+     "$ref": "#/components/messages/MessageFrame"
+    },
+    "ChannelFrame": {
+     "$ref": "#/components/messages/ChannelFrame"
+    },
+    "ChannelRemoved": {
+     "$ref": "#/components/messages/ChannelRemoved"
+    },
+    "Receipt": {
+     "$ref": "#/components/messages/Receipt"
+    },
+    "TypingFrame": {
+     "$ref": "#/components/messages/TypingFrame"
+    },
+    "Presence": {
+     "$ref": "#/components/messages/Presence"
+    },
+    "NotificationFrame": {
+     "$ref": "#/components/messages/NotificationFrame"
+    },
+    "NotificationsRead": {
+     "$ref": "#/components/messages/NotificationsRead"
+    },
+    "BroadcastFrame": {
+     "$ref": "#/components/messages/BroadcastFrame"
+    },
+    "Resync": {
+     "$ref": "#/components/messages/Resync"
+    },
+    "ErrorFrame": {
+     "$ref": "#/components/messages/ErrorFrame"
+    }
+   }
+  }
+ },
+ "operations": {
+  "clientSends": {
+   "action": "receive",
+   "channel": {
+    "$ref": "#/channels/live"
+   },
+   "messages": [
+    {
+     "$ref": "#/channels/live/messages/Hello"
+    },
+    {
+     "$ref": "#/channels/live/messages/Auth"
+    },
+    {
+     "$ref": "#/channels/live/messages/Ping"
+    },
+    {
+     "$ref": "#/channels/live/messages/Typing"
+    },
+    {
+     "$ref": "#/channels/live/messages/Delivered"
+    }
+   ]
+  },
+  "serverSends": {
+   "action": "send",
+   "channel": {
+    "$ref": "#/channels/live"
+   },
+   "messages": [
+    {
+     "$ref": "#/channels/live/messages/Welcome"
+    },
+    {
+     "$ref": "#/channels/live/messages/Pong"
+    },
+    {
+     "$ref": "#/channels/live/messages/MessageFrame"
+    },
+    {
+     "$ref": "#/channels/live/messages/ChannelFrame"
+    },
+    {
+     "$ref": "#/channels/live/messages/ChannelRemoved"
+    },
+    {
+     "$ref": "#/channels/live/messages/Receipt"
+    },
+    {
+     "$ref": "#/channels/live/messages/TypingFrame"
+    },
+    {
+     "$ref": "#/channels/live/messages/Presence"
+    },
+    {
+     "$ref": "#/channels/live/messages/NotificationFrame"
+    },
+    {
+     "$ref": "#/channels/live/messages/NotificationsRead"
+    },
+    {
+     "$ref": "#/channels/live/messages/BroadcastFrame"
+    },
+    {
+     "$ref": "#/channels/live/messages/Resync"
+    },
+    {
+     "$ref": "#/channels/live/messages/ErrorFrame"
+    }
+   ]
+  }
+ },
+ "components": {
+  "messages": {
+   "Hello": {
+    "name": "hello",
+    "summary": "The first frame, within ten seconds. The token is here and not in the address, which proxies write in their logs.",
+    "contentType": "application/json",
+    "payload": {
+     "$ref": "#/components/schemas/Hello"
+    }
+   },
+   "Auth": {
+    "name": "auth",
+    "summary": "A renewed token, before the one in use ends. It must be of the same person.",
+    "contentType": "application/json",
+    "payload": {
+     "$ref": "#/components/schemas/Auth"
+    }
+   },
+   "Ping": {
+    "name": "ping",
+    "summary": "",
+    "contentType": "application/json",
+    "payload": {
+     "$ref": "#/components/schemas/Ping"
+    }
+   },
+   "Typing": {
+    "name": "typing",
+    "summary": "",
+    "contentType": "application/json",
+    "payload": {
+     "$ref": "#/components/schemas/Typing"
+    }
+   },
+   "Delivered": {
+    "name": "delivered",
+    "summary": "Messages up to `seq` reached the device.",
+    "contentType": "application/json",
+    "payload": {
+     "$ref": "#/components/schemas/Delivered"
+    }
+   },
+   "Welcome": {
+    "name": "welcome",
+    "summary": "Signed in: now call POST /v1/sync, for what was missed.",
+    "contentType": "application/json",
+    "payload": {
+     "$ref": "#/components/schemas/Welcome"
+    }
+   },
+   "Pong": {
+    "name": "pong",
+    "summary": "",
+    "contentType": "application/json",
+    "payload": {
+     "$ref": "#/components/schemas/Pong"
+    }
+   },
+   "MessageFrame": {
+    "name": "message",
+    "summary": "A new or a changed message: replace the one with this id, unless yours has a higher `change_seq`.",
+    "contentType": "application/json",
+    "payload": {
+     "$ref": "#/components/schemas/MessageFrame"
+    }
+   },
+   "ChannelFrame": {
+    "name": "channel",
+    "summary": "A channel that is new to the person, or changed.",
+    "contentType": "application/json",
+    "payload": {
+     "$ref": "#/components/schemas/ChannelFrame"
+    }
+   },
+   "ChannelRemoved": {
+    "name": "channel.removed",
+    "summary": "The person can no longer read it: forget it and its messages.",
+    "contentType": "application/json",
+    "payload": {
+     "$ref": "#/components/schemas/ChannelRemoved"
+    }
+   },
+   "Receipt": {
+    "name": "receipt",
+    "summary": "How far somebody has received and read a private conversation; or the person themselves, on another device.",
+    "contentType": "application/json",
+    "payload": {
+     "$ref": "#/components/schemas/Receipt"
+    }
+   },
+   "TypingFrame": {
+    "name": "typing",
+    "summary": "",
+    "contentType": "application/json",
+    "payload": {
+     "$ref": "#/components/schemas/TypingFrame"
+    }
+   },
+   "Presence": {
+    "name": "presence",
+    "summary": "",
+    "contentType": "application/json",
+    "payload": {
+     "$ref": "#/components/schemas/Presence"
+    }
+   },
+   "NotificationFrame": {
+    "name": "notification",
+    "summary": "",
+    "contentType": "application/json",
+    "payload": {
+     "$ref": "#/components/schemas/NotificationFrame"
+    }
+   },
+   "NotificationsRead": {
+    "name": "notifications.read",
+    "summary": "Some were read, here or on another device: this many are left.",
+    "contentType": "application/json",
+    "payload": {
+     "$ref": "#/components/schemas/NotificationsRead"
+    }
+   },
+   "BroadcastFrame": {
+    "name": "broadcast",
+    "summary": "An announcement to show as a banner, changed or cancelled.",
+    "contentType": "application/json",
+    "payload": {
+     "$ref": "#/components/schemas/BroadcastFrame"
+    }
+   },
+   "Resync": {
+    "name": "resync",
+    "summary": "Something may have been missed: call POST /v1/sync.",
+    "contentType": "application/json",
+    "payload": {
+     "$ref": "#/components/schemas/Resync"
+    }
+   },
+   "ErrorFrame": {
+    "name": "error",
+    "summary": "",
+    "contentType": "application/json",
+    "payload": {
+     "$ref": "#/components/schemas/ErrorFrame"
+    }
+   }
+  },
+  "schemas": {
+   "Action": {
+    "additionalProperties": false,
+    "description": "Something a client may offer beside the message. It names a thing to do, never a program or a request to run.",
+    "properties": {
+     "kind": {
+      "enum": [
+       "open_asset",
+       "open_dashboard",
+       "live_values",
+       "trend",
+       "documentation",
+       "locate_3d",
+       "ask_argus",
+       "discuss",
+       "create_ticket",
+       "create_logbook_entry"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "maxLength": 60,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Label"
+     },
+     "target": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "description": "What it is about: `pv`, `uid`, `path`...",
+      "title": "Target",
+      "type": "object"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "Action",
+    "type": "object"
+   },
+   "AttachmentOut": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "media_type": {
+      "title": "Media Type",
+      "type": "string"
+     },
+     "size": {
+      "title": "Size",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "media_type",
+     "size"
+    ],
+    "title": "AttachmentOut",
+    "type": "object"
+   },
+   "Auth": {
+    "description": "A renewed token, before the one in use ends. It must be of the same person.",
+    "properties": {
+     "type": {
+      "const": "auth",
+      "title": "Type",
+      "type": "string"
+     },
+     "token": {
+      "title": "Token",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "token"
+    ],
+    "title": "Auth",
+    "type": "object"
+   },
+   "BroadcastFrame": {
+    "description": "An announcement to show as a banner, changed or cancelled.",
+    "properties": {
+     "type": {
+      "const": "broadcast",
+      "default": "broadcast",
+      "title": "Type",
+      "type": "string"
+     },
+     "broadcast": {
+      "$ref": "#/components/schemas/BroadcastOut"
+     }
+    },
+    "required": [
+     "broadcast"
+    ],
+    "title": "BroadcastFrame",
+    "type": "object"
+   },
+   "BroadcastOut": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "author": {
+      "$ref": "#/components/schemas/PersonOut"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "priority": {
+      "enum": [
+       "info",
+       "warning",
+       "critical",
+       "emergency"
+      ],
+      "title": "Priority",
+      "type": "string"
+     },
+     "channel_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Channel Ids",
+      "type": "array"
+     },
+     "ack_required": {
+      "title": "Ack Required",
+      "type": "boolean"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "expires_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Expires At"
+     },
+     "cancelled_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Cancelled At"
+     },
+     "seen_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Seen At"
+     },
+     "acknowledged_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Acknowledged At"
+     }
+    },
+    "required": [
+     "id",
+     "author",
+     "title",
+     "text",
+     "priority",
+     "channel_ids",
+     "ack_required",
+     "created_at"
+    ],
+    "title": "BroadcastOut",
+    "type": "object"
+   },
+   "Can": {
+    "description": "What the person may do there. The server checks again: this is for showing or hiding a button.",
+    "properties": {
+     "read": {
+      "title": "Read",
+      "type": "boolean"
+     },
+     "post": {
+      "title": "Post",
+      "type": "boolean"
+     },
+     "reply": {
+      "title": "Reply",
+      "type": "boolean"
+     },
+     "moderate": {
+      "title": "Moderate",
+      "type": "boolean"
+     },
+     "manage": {
+      "title": "Manage",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "read",
+     "post",
+     "reply",
+     "moderate",
+     "manage"
+    ],
+    "title": "Can",
+    "type": "object"
+   },
+   "ChannelFrame": {
+    "description": "A channel that is new to the person, or changed.",
+    "properties": {
+     "type": {
+      "const": "channel",
+      "default": "channel",
+      "title": "Type",
+      "type": "string"
+     },
+     "channel": {
+      "$ref": "#/components/schemas/ChannelOut"
+     }
+    },
+    "required": [
+     "channel"
+    ],
+    "title": "ChannelFrame",
+    "type": "object"
+   },
+   "ChannelOut": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "public",
+       "restricted",
+       "private",
+       "direct",
+       "group",
+       "announcement",
+       "feed",
+       "argus"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "slug": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Slug"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "topic": {
+      "default": "",
+      "title": "Topic",
+      "type": "string"
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Scope"
+     },
+     "entity": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Ref"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "people": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/PersonOut"
+      },
+      "title": "People",
+      "type": "array"
+     },
+     "last_seq": {
+      "title": "Last Seq",
+      "type": "integer"
+     },
+     "purged_seq": {
+      "default": 0,
+      "title": "Purged Seq",
+      "type": "integer"
+     },
+     "last_message_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Last Message At"
+     },
+     "archived_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Archived At"
+     },
+     "retention_days": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Retention Days"
+     },
+     "unread": {
+      "default": 0,
+      "title": "Unread",
+      "type": "integer"
+     },
+     "unread_mentions": {
+      "default": 0,
+      "title": "Unread Mentions",
+      "type": "integer"
+     },
+     "me": {
+      "$ref": "#/components/schemas/MyChannel"
+     },
+     "can": {
+      "$ref": "#/components/schemas/Can"
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "name",
+     "last_seq",
+     "me",
+     "can"
+    ],
+    "title": "ChannelOut",
+    "type": "object"
+   },
+   "ChannelRemoved": {
+    "description": "The person can no longer read it: forget it and its messages.",
+    "properties": {
+     "type": {
+      "const": "channel.removed",
+      "default": "channel.removed",
+      "title": "Type",
+      "type": "string"
+     },
+     "channel_id": {
+      "title": "Channel Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "channel_id"
+    ],
+    "title": "ChannelRemoved",
+    "type": "object"
+   },
+   "Delivered": {
+    "description": "Messages up to `seq` reached the device.",
+    "properties": {
+     "type": {
+      "const": "delivered",
+      "title": "Type",
+      "type": "string"
+     },
+     "channel_id": {
+      "title": "Channel Id",
+      "type": "string"
+     },
+     "seq": {
+      "minimum": 0,
+      "title": "Seq",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "type",
+     "channel_id",
+     "seq"
+    ],
+    "title": "Delivered",
+    "type": "object"
+   },
+   "ErrorFrame": {
+    "properties": {
+     "type": {
+      "const": "error",
+      "default": "error",
+      "title": "Type",
+      "type": "string"
+     },
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "error": {
+      "title": "Error",
+      "type": "string"
+     }
+    },
+    "required": [
+     "code",
+     "error"
+    ],
+    "title": "ErrorFrame",
+    "type": "object"
+   },
+   "Hello": {
+    "description": "The first frame, within ten seconds. The token is here and not in the address, which proxies write in their logs.",
+    "properties": {
+     "type": {
+      "const": "hello",
+      "title": "Type",
+      "type": "string"
+     },
+     "token": {
+      "title": "Token",
+      "type": "string"
+     },
+     "client": {
+      "default": "",
+      "description": "For example `web/2.13.0` or `flutter/1.4.0/android`",
+      "maxLength": 60,
+      "title": "Client",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "token"
+    ],
+    "title": "Hello",
+    "type": "object"
+   },
+   "MessageFrame": {
+    "description": "A new or a changed message: replace the one with this id, unless yours has a higher `change_seq`.\n\n`cursor` is how far the client now has this channel, for POST /v1/sync. It is not the message's `change_seq`: the\nmessage comes as it is now, which may be after a change of another message that is still to arrive.",
+    "properties": {
+     "type": {
+      "const": "message",
+      "default": "message",
+      "title": "Type",
+      "type": "string"
+     },
+     "message": {
+      "$ref": "#/components/schemas/MessageOut"
+     },
+     "cursor": {
+      "title": "Cursor",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "message",
+     "cursor"
+    ],
+    "title": "MessageFrame",
+    "type": "object"
+   },
+   "MessageOut": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "channel_id": {
+      "title": "Channel Id",
+      "type": "string"
+     },
+     "seq": {
+      "title": "Seq",
+      "type": "integer"
+     },
+     "change_seq": {
+      "title": "Change Seq",
+      "type": "integer"
+     },
+     "type": {
+      "title": "Type",
+      "type": "string"
+     },
+     "schema_version": {
+      "title": "Schema Version",
+      "type": "integer"
+     },
+     "author": {
+      "$ref": "#/components/schemas/PersonOut"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "payload": {
+      "additionalProperties": true,
+      "title": "Payload",
+      "type": "object"
+     },
+     "severity": {
+      "anyOf": [
+       {
+        "enum": [
+         "ok",
+         "info",
+         "minor",
+         "major",
+         "invalid",
+         "critical"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Severity"
+     },
+     "priority": {
+      "anyOf": [
+       {
+        "enum": [
+         "info",
+         "warning",
+         "critical",
+         "emergency"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Priority"
+     },
+     "refs": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/Ref"
+      },
+      "title": "Refs",
+      "type": "array"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SourceOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "actions": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/Action"
+      },
+      "title": "Actions",
+      "type": "array"
+     },
+     "attachments": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/AttachmentOut"
+      },
+      "title": "Attachments",
+      "type": "array"
+     },
+     "reactions": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/ReactionOut"
+      },
+      "title": "Reactions",
+      "type": "array"
+     },
+     "mentions": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Mentions",
+      "type": "array"
+     },
+     "thread_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Thread Id"
+     },
+     "reply_to": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Reply To"
+     },
+     "reply_count": {
+      "default": 0,
+      "title": "Reply Count",
+      "type": "integer"
+     },
+     "last_reply_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Last Reply At"
+     },
+     "revision": {
+      "default": 1,
+      "title": "Revision",
+      "type": "integer"
+     },
+     "client_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Client Id"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "edited_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Edited At"
+     },
+     "deleted_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Deleted At"
+     }
+    },
+    "required": [
+     "id",
+     "channel_id",
+     "seq",
+     "change_seq",
+     "type",
+     "schema_version",
+     "author",
+     "text",
+     "payload",
+     "created_at"
+    ],
+    "title": "MessageOut",
+    "type": "object"
+   },
+   "MyChannel": {
+    "description": "The person's own settings in a channel.",
+    "properties": {
+     "member": {
+      "title": "Member",
+      "type": "boolean"
+     },
+     "subscribed": {
+      "title": "Subscribed",
+      "type": "boolean"
+     },
+     "role": {
+      "anyOf": [
+       {
+        "enum": [
+         "member",
+         "publisher",
+         "moderator",
+         "owner"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Role"
+     },
+     "favorite": {
+      "default": false,
+      "title": "Favorite",
+      "type": "boolean"
+     },
+     "notify": {
+      "default": "mentions",
+      "enum": [
+       "all",
+       "mentions",
+       "none"
+      ],
+      "title": "Notify",
+      "type": "string"
+     },
+     "muted_until": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Muted Until"
+     },
+     "last_read_seq": {
+      "default": 0,
+      "title": "Last Read Seq",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "member",
+     "subscribed"
+    ],
+    "title": "MyChannel",
+    "type": "object"
+   },
+   "NotificationFrame": {
+    "properties": {
+     "type": {
+      "const": "notification",
+      "default": "notification",
+      "title": "Type",
+      "type": "string"
+     },
+     "notification": {
+      "$ref": "#/components/schemas/NotificationOut"
+     }
+    },
+    "required": [
+     "notification"
+    ],
+    "title": "NotificationFrame",
+    "type": "object"
+   },
+   "NotificationOut": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "mention",
+       "direct",
+       "thread",
+       "broadcast",
+       "message"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "channel_id": {
+      "title": "Channel Id",
+      "type": "string"
+     },
+     "channel_name": {
+      "title": "Channel Name",
+      "type": "string"
+     },
+     "message_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Message Id"
+     },
+     "author": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PersonOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "excerpt": {
+      "default": "",
+      "title": "Excerpt",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "read_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Read At"
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "channel_id",
+     "channel_name",
+     "created_at"
+    ],
+    "title": "NotificationOut",
+    "type": "object"
+   },
+   "NotificationsRead": {
+    "description": "Some were read, here or on another device: this many are left.",
+    "properties": {
+     "type": {
+      "const": "notifications.read",
+      "default": "notifications.read",
+      "title": "Type",
+      "type": "string"
+     },
+     "unread": {
+      "title": "Unread",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "unread"
+    ],
+    "title": "NotificationsRead",
+    "type": "object"
+   },
+   "PersonOut": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "kind": {
+      "default": "human",
+      "title": "Kind",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name"
+    ],
+    "title": "PersonOut",
+    "type": "object"
+   },
+   "Ping": {
+    "properties": {
+     "type": {
+      "const": "ping",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type"
+    ],
+    "title": "Ping",
+    "type": "object"
+   },
+   "Pong": {
+    "properties": {
+     "type": {
+      "const": "pong",
+      "default": "pong",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "title": "Pong",
+    "type": "object"
+   },
+   "Presence": {
+    "properties": {
+     "type": {
+      "const": "presence",
+      "default": "presence",
+      "title": "Type",
+      "type": "string"
+     },
+     "person_id": {
+      "title": "Person Id",
+      "type": "string"
+     },
+     "online": {
+      "title": "Online",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "person_id",
+     "online"
+    ],
+    "title": "Presence",
+    "type": "object"
+   },
+   "ReactionOut": {
+    "properties": {
+     "emoji": {
+      "title": "Emoji",
+      "type": "string"
+     },
+     "people": {
+      "items": {
+       "type": "string"
+      },
+      "title": "People",
+      "type": "array"
+     }
+    },
+    "required": [
+     "emoji",
+     "people"
+    ],
+    "title": "ReactionOut",
+    "type": "object"
+   },
+   "Receipt": {
+    "description": "How far somebody has received and read a private conversation; or the person themselves, on another device.",
+    "properties": {
+     "type": {
+      "const": "receipt",
+      "default": "receipt",
+      "title": "Type",
+      "type": "string"
+     },
+     "channel_id": {
+      "title": "Channel Id",
+      "type": "string"
+     },
+     "person_id": {
+      "title": "Person Id",
+      "type": "string"
+     },
+     "delivered_seq": {
+      "title": "Delivered Seq",
+      "type": "integer"
+     },
+     "read_seq": {
+      "title": "Read Seq",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "channel_id",
+     "person_id",
+     "delivered_seq",
+     "read_seq"
+    ],
+    "title": "Receipt",
+    "type": "object"
+   },
+   "Ref": {
+    "additionalProperties": false,
+    "description": "A record of the ARGUS Knowledge Hub. `uid` identifies it; `label` is only what it was called when this was written.",
+    "properties": {
+     "kind": {
+      "enum": [
+       "site",
+       "area",
+       "building",
+       "room",
+       "beamline",
+       "accelerator",
+       "experiment",
+       "subsystem",
+       "asset",
+       "position",
+       "equipment",
+       "beam_element",
+       "ticket",
+       "document",
+       "activity"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "uid": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Uid",
+      "type": "string"
+     },
+     "workspace": {
+      "anyOf": [
+       {
+        "maxLength": 100,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Workspace"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "maxLength": 300,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Label"
+     }
+    },
+    "required": [
+     "kind",
+     "uid"
+    ],
+    "title": "Ref",
+    "type": "object"
+   },
+   "Resync": {
+    "description": "Something may have been missed: call POST /v1/sync.",
+    "properties": {
+     "type": {
+      "const": "resync",
+      "default": "resync",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "title": "Resync",
+    "type": "object"
+   },
+   "SourceOut": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "event_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Event Id"
+     },
+     "correlation_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Correlation Id"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "SourceOut",
+    "type": "object"
+   },
+   "Typing": {
+    "properties": {
+     "type": {
+      "const": "typing",
+      "title": "Type",
+      "type": "string"
+     },
+     "channel_id": {
+      "title": "Channel Id",
+      "type": "string"
+     },
+     "on": {
+      "default": true,
+      "title": "On",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "type",
+     "channel_id"
+    ],
+    "title": "Typing",
+    "type": "object"
+   },
+   "TypingFrame": {
+    "properties": {
+     "type": {
+      "const": "typing",
+      "default": "typing",
+      "title": "Type",
+      "type": "string"
+     },
+     "channel_id": {
+      "title": "Channel Id",
+      "type": "string"
+     },
+     "person_id": {
+      "title": "Person Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "on": {
+      "title": "On",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "channel_id",
+     "person_id",
+     "name",
+     "on"
+    ],
+    "title": "TypingFrame",
+    "type": "object"
+   },
+   "Welcome": {
+    "description": "Signed in: now call POST /v1/sync, for what was missed.",
+    "properties": {
+     "type": {
+      "const": "welcome",
+      "default": "welcome",
+      "title": "Type",
+      "type": "string"
+     },
+     "person_id": {
+      "title": "Person Id",
+      "type": "string"
+     },
+     "heartbeat_seconds": {
+      "title": "Heartbeat Seconds",
+      "type": "integer"
+     },
+     "token_expires_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Token Expires At"
+     },
+     "server_time": {
+      "format": "date-time",
+      "title": "Server Time",
+      "type": "string"
+     }
+    },
+    "required": [
+     "person_id",
+     "heartbeat_seconds",
+     "token_expires_at",
+     "server_time"
+    ],
+    "title": "Welcome",
+    "type": "object"
+   }
+  }
+ }
+}

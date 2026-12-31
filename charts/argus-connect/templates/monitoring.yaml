@@ -1,0 +1,70 @@
+{{- if .Values.metrics.enabled }}
+{{- $m := .Values.metrics }}
+{{- $ns := .Release.Namespace }}
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: argus-connect
+  labels: {{- include "connect.labels" . | nindent 4 }}
+    {{- with $m.monitorLabels }}{{ toYaml . | nindent 4 }}{{ end }}
+spec:
+  selector:
+    matchLabels: {app: argus-connect-api}
+  podMetricsEndpoints:
+    - port: metrics
+      interval: {{ $m.interval }}
+---
+# What to do about each is in docs/operations.md, "Alerts".
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: argus-connect
+  labels: {{- include "connect.labels" . | nindent 4 }}
+    {{- with $m.monitorLabels }}{{ toYaml . | nindent 4 }}{{ end }}
+spec:
+  groups:
+    - name: argus-connect
+      rules:
+        - alert: ConnectDown
+          expr: absent(up{namespace="{{ $ns }}", pod=~"argus-connect-api-.*"} == 1)
+          for: 3m
+          labels: {severity: critical}
+          annotations:
+            summary: ARGUS Connect does not answer
+            description: No replica of the API can be reached. Alarms are not affected, they do not depend on Connect.
+        - alert: ConnectErrors
+          expr: sum(rate(connect_requests_total{namespace="{{ $ns }}", status=~"5.."}[10m])) / sum(rate(connect_requests_total{namespace="{{ $ns }}"}[10m])) > 0.05
+          for: 10m
+          labels: {severity: warning}
+          annotations:
+            summary: More than 5% of the requests to ARGUS Connect fail
+            description: The database or the sign-in service (503), or a fault of the program (500). The log says which.
+        - alert: ConnectSlow
+          expr: histogram_quantile(0.95, sum by (le) (rate(connect_request_seconds_bucket{namespace="{{ $ns }}"}[10m]))) > 1
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: ARGUS Connect is slow (95th percentile above one second)
+            description: Look at the database first.
+        - alert: ConnectReplicaDeaf
+          expr: connect_bus_up{namespace="{{ $ns }}"} == 0
+          for: 2m
+          labels: {severity: warning}
+          annotations:
+            summary: A replica of ARGUS Connect does not hear the others
+            description: It takes no traffic until it does. Its connection to the database for events is down.
+        - alert: ConnectMaintenanceFailed
+          expr: kube_job_status_failed{namespace="{{ $ns }}", job_name=~"argus-connect-maintenance-.*"} > 0
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: The daily clean-up of ARGUS Connect failed
+            description: Messages past their time are still there. It tries again tomorrow.
+        - alert: ConnectVolumeFilling
+          expr: kubelet_volume_stats_available_bytes{namespace="{{ $ns }}"} / kubelet_volume_stats_capacity_bytes{namespace="{{ $ns }}"} < 0.1
+          for: 30m
+          labels: {severity: warning}
+          annotations:
+            summary: "The volume {{`{{ $labels.persistentvolumeclaim }}`}} of ARGUS Connect is over 90% full"
+            description: Enlarge it, or shorten the retention.
+{{- end }}

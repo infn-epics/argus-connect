@@ -1,0 +1,160 @@
+{{- if not .Values.providers }}{{ fail "providers is empty: nobody could sign in" }}{{ end }}
+{{- if not .Values.scopes }}{{ fail "scopes is empty: no beamline would have a channel, and nobody a right" }}{{ end }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: argus-connect-attachments
+  labels: {{- include "connect.labels" . | nindent 4 }}
+  annotations: {{- include "connect.keep" . | nindent 4 }}
+spec:
+  accessModes: [{{ .Values.attachments.accessMode }}]
+  {{- with .Values.attachments.storageClass }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests: {storage: {{ .Values.attachments.size }}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: argus-connect-api
+  labels: {{- include "connect.labels" . | nindent 4 }}
+    app: argus-connect-api
+spec:
+  replicas: {{ .Values.replicas }}
+  # A new version takes over one replica at a time, and only when it answers.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels: {app: argus-connect-api}
+  template:
+    metadata:
+      labels: {{- include "connect.labels" . | nindent 8 }}
+        app: argus-connect-api
+        argus-connect/database: client
+    spec:
+      {{- include "connect.podSecurity" 10001 | nindent 6 }}
+      {{- include "connect.pullSecrets" . | nindent 6 }}
+      # Longer than the program takes to stop: 5 seconds for the ingress to forget it, 20 for the requests under way.
+      terminationGracePeriodSeconds: 40
+      # On different nodes where there are.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: {matchLabels: {app: argus-connect-api}}
+      {{- with .Values.api.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      initContainers:
+        # The database's structure and the channels of `scopes`. In every pod and not in a hook, because the first
+        # installation has no database for a hook to work on. One pod does the work, the others wait for it.
+        - name: migrate
+          image: {{ include "connect.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: [sh, -c, "python -m app.wait && alembic upgrade head && exec python -m app.provision"]
+          {{- include "connect.containerSecurity" . | nindent 10 }}
+          env: {{- include "connect.env" . | nindent 12 }}
+          resources: {{- toYaml .Values.api.resources | nindent 12 }}
+      containers:
+        - name: api
+          image: {{ include "connect.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - {name: http, containerPort: 8080}
+            {{- if .Values.metrics.enabled }}
+            - {name: metrics, containerPort: {{ .Values.metrics.port }}}
+            {{- end }}
+          {{- include "connect.containerSecurity" . | nindent 10 }}
+          env:
+            {{- include "connect.env" . | nindent 12 }}
+            {{- if .Values.metrics.enabled }}
+            - {name: CONNECT_METRICS_PORT, value: {{ .Values.metrics.port | quote }}}
+            {{- end }}
+          # Ready: the database answers and the other replicas are heard. Alive: the process runs, whatever the database
+          # does, or an outage of it would restart every replica.
+          readinessProbe:
+            httpGet: {path: /ready, port: http}
+            periodSeconds: 5
+            timeoutSeconds: 4
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            timeoutSeconds: 5
+          lifecycle:
+            preStop: {exec: {command: [sleep, "5"]}}
+          resources: {{- toYaml .Values.api.resources | nindent 12 }}
+          volumeMounts:
+            - {name: attachments, mountPath: /data/attachments}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: attachments
+          persistentVolumeClaim: {claimName: argus-connect-attachments}
+        # An upload waits here until it is whole.
+        - name: tmp
+          emptyDir: {sizeLimit: 1Gi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: argus-connect-api
+  labels: {{- include "connect.labels" . | nindent 4 }}
+spec:
+  selector: {app: argus-connect-api}
+  ports: [{name: http, port: 80, targetPort: http}]
+{{- if gt (int .Values.replicas) 1 }}
+---
+# Emptying a node leaves one replica answering.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: argus-connect-api
+  labels: {{- include "connect.labels" . | nindent 4 }}
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app: argus-connect-api}
+{{- end }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: argus-connect-maintenance
+  labels: {{- include "connect.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.maintenance.schedule | quote }}
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels: {{- include "connect.labels" . | nindent 12 }}
+            app: argus-connect-maintenance
+            argus-connect/database: client
+        spec:
+          {{- include "connect.podSecurity" 10001 | nindent 10 }}
+          {{- include "connect.pullSecrets" . | nindent 10 }}
+          restartPolicy: Never
+          {{- with .Values.api.nodeSelector }}
+          nodeSelector: {{- toYaml . | nindent 12 }}
+          {{- end }}
+          containers:
+            - name: maintenance
+              image: {{ include "connect.image" . }}
+              imagePullPolicy: {{ .Values.image.pullPolicy }}
+              command: [python, -m, app.maintenance]
+              {{- include "connect.containerSecurity" . | nindent 14 }}
+              env: {{- include "connect.env" . | nindent 16 }}
+              resources: {{- toYaml .Values.api.resources | nindent 16 }}
+              volumeMounts:
+                - {name: attachments, mountPath: /data/attachments}
+          volumes:
+            - name: attachments
+              persistentVolumeClaim: {claimName: argus-connect-attachments}

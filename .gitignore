@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Environment and secrets: never committed
+.env
+.env.*
+*.pem
+*.key
+kubeconfig*
+
+# Local data of the development stack
+/data/
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+backend/.dev-attachments/

@@ -1,0 +1,53 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "argus-connect/chat.broadcast/v1",
+ "additionalProperties": false,
+ "properties": {
+  "broadcast_id": {
+   "title": "Broadcast Id",
+   "type": "string"
+  },
+  "title": {
+   "maxLength": 200,
+   "title": "Title",
+   "type": "string"
+  },
+  "ack_required": {
+   "default": false,
+   "title": "Ack Required",
+   "type": "boolean"
+  },
+  "expires_at": {
+   "anyOf": [
+    {
+     "format": "date-time",
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Expires At"
+  },
+  "cancelled_at": {
+   "anyOf": [
+    {
+     "format": "date-time",
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Cancelled At"
+  }
+ },
+ "required": [
+  "broadcast_id",
+  "title"
+ ],
+ "title": "chat.broadcast v1",
+ "type": "object"
+}

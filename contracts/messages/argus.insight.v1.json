@@ -1,0 +1,100 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "argus-connect/argus.insight/v1",
+ "$defs": {
+  "Source": {
+   "additionalProperties": false,
+   "properties": {
+    "title": {
+     "maxLength": 300,
+     "title": "Title",
+     "type": "string"
+    },
+    "kind": {
+     "maxLength": 40,
+     "title": "Kind",
+     "type": "string"
+    },
+    "uid": {
+     "anyOf": [
+      {
+       "maxLength": 100,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Uid"
+    },
+    "url": {
+     "anyOf": [
+      {
+       "maxLength": 1000,
+       "pattern": "^https?://",
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Url"
+    }
+   },
+   "required": [
+    "title",
+    "kind"
+   ],
+   "title": "Source",
+   "type": "object"
+  }
+ },
+ "additionalProperties": false,
+ "description": "Something ARGUS noticed by itself, or a summary it prepared.",
+ "properties": {
+  "title": {
+   "maxLength": 200,
+   "title": "Title",
+   "type": "string"
+  },
+  "kind": {
+   "default": "observation",
+   "enum": [
+    "summary",
+    "correlation",
+    "handover",
+    "observation"
+   ],
+   "title": "Kind",
+   "type": "string"
+  },
+  "model": {
+   "anyOf": [
+    {
+     "maxLength": 100,
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Model"
+  },
+  "sources": {
+   "items": {
+    "$ref": "#/$defs/Source"
+   },
+   "maxItems": 50,
+   "title": "Sources",
+   "type": "array"
+  }
+ },
+ "required": [
+  "title"
+ ],
+ "title": "argus.insight v1",
+ "type": "object"
+}
