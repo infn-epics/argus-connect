@@ -16,6 +16,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from starlette.concurrency import run_in_threadpool
 
 from app import logs, metrics, problems
+from app.argus.worker import worker
 from app.config import settings
 from app.db import SessionLocal
 from app.messages.types import TYPES
@@ -27,7 +28,16 @@ from app.schemas import MetaOut
 VERSION = os.environ.get("CONNECT_VERSION", "dev")
 logs.install(os.environ.get("CONNECT_LOG_LEVEL", "INFO"))
 log = logging.getLogger("connect")
-listener = Listener(hub.handle, hub.resync)
+
+
+async def heard(event: dict) -> None:
+    if event["t"] == "argus":
+        worker.wake()
+    else:
+        await hub.handle(event)
+
+
+listener = Listener(heard, hub.resync)
 
 
 @contextlib.asynccontextmanager
@@ -35,7 +45,7 @@ async def lifespan(app: FastAPI):
     app.state.loop = asyncio.get_running_loop()
     metrics.serve(settings.metrics_port)
     metrics.BUS_UP.set_function(lambda: float(listener.connected))
-    tasks = [asyncio.create_task(listener.run()), asyncio.create_task(hub.beat())]
+    tasks = [asyncio.create_task(listener.run()), asyncio.create_task(hub.beat()), asyncio.create_task(worker.run())]
     log.info("started", extra={"version": VERSION, "replica": hub.replica, "scopes": list(settings.scopes), "providers": list(settings.providers)})
     yield
     await hub.close_all()
@@ -101,7 +111,7 @@ def meta():
     """What this installation is, for a client before sign-in."""
     return MetaOut(version=VERSION, facility=settings.facility_name, scopes=list(settings.scopes), message_max_chars=settings.message_max_chars,
                    attachment_max_bytes=settings.attachment_max_bytes, message_types={t: sorted(v) for t, v in TYPES.items()},
-                   features=["broadcasts", "attachments", "search"])
+                   features=["broadcasts", "attachments", "search", *(["argus"] if settings.argus else [])])
 
 
 @app.get("/health", include_in_schema=False)

@@ -39,6 +39,9 @@ A message becomes a *card*, a plain value with nothing of any toolkit in it:
 | `argus.response` | bubble | neutral; `warning` when `failed` | `ARGUS`, and ` (failed)`, ` (stopped)`, ` (writing)` | | `text` | |
 | `argus.insight` | bubble | info | `ARGUS` | `title` | `text` | |
 
+   Of an ARGUS message, `payload.sources` are shown small under the text, as "Looked at". While `state` is `writing` and there is no
+   text yet, the client shows that something is coming; the message then grows by itself.
+
 4. `live` is true for `alarm.*` and `machine.status`. The client says when it was reported, and links to the live value;
    it never offers to acknowledge the alarm: that is done where the alarm server is.
 5. **A type or a version the client does not know**: style `event`, tone from the severity (else `neutral`), badge the

@@ -4,5 +4,5 @@ description: >-
   ARGUS Connect: conversations, announcements and the operational feed of an EPIK8s facility. The API on several
   replicas, its PostgreSQL, a volume for attachments and the daily clean-up.
 type: application
-version: 0.1.0
-appVersion: "0.1.0"
+version: 0.2.0
+appVersion: "0.2.0"

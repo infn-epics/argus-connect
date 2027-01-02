@@ -16,6 +16,18 @@ providers:
     # Inside the cluster: no certificate to trust, and nothing to change if the public name moves.
     jwks_uri: http://keycloak.keycloak.svc.cluster.local:8080/realms/epik8s/protocol/openid-connect/certs
 
+# The model, the tools and the documents that ARGUS has in the dashboard (epik8s-platform, aiPlatform.voiceAgent). The key is
+# the one of this gateway, AIGW_90_API_KEY there.
+argus:
+  llm_url: https://ai-gateway.131.154.99.90.myip.cloud.infn.it/v1
+  model: qwen38-27b-fp8
+  proxy: http://squid.lnf.infn.it:3128
+  tools:
+    btf: http://argus-argus-helm-chart-argus-mcp.btf.svc.cluster.local:8000/sse
+    sparc: http://argus-argus-helm-chart-argus-mcp.sparc.svc.cluster.local:8000/sse
+    euaps: http://argus-argus-helm-chart-argus-mcp.euaps.svc.cluster.local:8000/sse
+  documents: http://rag-mcp.ai-platform.svc.cluster.local:8080/mcp
+
 host: argus-connect.k8sda.lnf.infn.it
 ingress:
   className: nginx              # the wildcard certificate is the controller's default
@@ -44,6 +56,17 @@ networkPolicy:
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: keycloak}}
           podSelector: {matchLabels: {app: keycloak}}
       ports: [{protocol: TCP, port: 8080}]
+    # For ARGUS: the beamlines' tools, the documents, and the proxy (squid.lnf.infn.it) that leads to the model.
+    - to:
+        - namespaceSelector: {matchExpressions: [{key: kubernetes.io/metadata.name, operator: In, values: [btf, sparc, euaps]}]}
+          podSelector: {matchLabels: {app.kubernetes.io/component: argus-mcp}}
+      ports: [{protocol: TCP, port: 8000}]
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ai-platform}}
+          podSelector: {matchLabels: {app: rag-mcp}}
+      ports: [{protocol: TCP, port: 8080}]
+    - to: [{ipBlock: {cidr: 193.206.84.225/32}}]
+      ports: [{protocol: TCP, port: 3128}]
 
 metrics:
   enabled: true

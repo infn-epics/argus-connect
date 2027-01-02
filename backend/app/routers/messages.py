@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app import views
 from app.access import channel_for, channels_of
+from app.argus import ask
 from app.auth.principal import Principal, current, person
 from app.config import settings
 from app.db import get_db
@@ -44,6 +45,8 @@ def post(channel_id: Id, body: MessageIn, response: Response, p: Principal = Dep
         thread_id=body.thread_id, reply_to=body.reply_to, actions=[a.model_dump(exclude_none=True) for a in body.actions],
         source=body.source.name if body.source else None, event_id=body.source.event_id if body.source else None,
         correlation_id=body.source.correlation_id if body.source else None))
+    if new:
+        ask.asked(db, p, m)
     db.commit()
     if not new:
         response.status_code = 200

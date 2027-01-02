@@ -1,10 +1,11 @@
 """What an account may do, in which beamline. Worked out from the token shown now, never from what was stored.
 
-Three capabilities, each in a scope (a beamline):
+Four capabilities, each in a scope (a beamline):
 
     read        see and read its open channels
     post        write in them
     broadcast   publish announcements to it
+    ask         have ARGUS answer there (`@argus`)
 
 `roles` providers (the epik8s realm): the roles are in the token, and count only in the beamlines it lists.
 `hub` providers (INFN AAI): the workspaces that the Knowledge Hub lets the person read, asked with their own token.
@@ -24,10 +25,10 @@ from app.config import Provider, settings
 
 log = logging.getLogger("connect.rights")
 
-READ, POST, BROADCAST = "read", "post", "broadcast"
+READ, POST, BROADCAST, ASK = "read", "post", "broadcast", "ask"
 # The realm's capability roles (epik8s-platform, files/keycloak/epik8s-realm.yaml). Writing needs no more than reading,
 # as in the dashboard's chat before this service.
-ROLE_GIVES = {"pv.read": (READ, POST), "connect.broadcast": (BROADCAST,)}
+ROLE_GIVES = {"pv.read": (READ, POST), "connect.broadcast": (BROADCAST,), "argus.use": (ASK,)}
 ADMIN_ROLE = "platform.admin"
 
 

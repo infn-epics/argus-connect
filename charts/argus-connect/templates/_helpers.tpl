@@ -24,6 +24,12 @@ helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version }}
 - {name: CONNECT_RETENTION_DAYS, value: {{ .Values.retentionDays | quote }}}
 - {name: CONNECT_AUDIT_DAYS, value: {{ .Values.auditDays | quote }}}
 - {name: CONNECT_WRITES_PER_MINUTE, value: {{ .Values.writesPerMinute | quote }}}
+{{- with .Values.argus }}
+- {name: CONNECT_ARGUS, value: {{ toJson . | quote }}}
+- name: CONNECT_ARGUS_KEY
+  # Without it the chat works all the same, and ARGUS says that its model is not available.
+  valueFrom: {secretKeyRef: {name: {{ $.Values.existingSecret }}, key: argus-key, optional: true}}
+{{- end }}
 {{- range $k, $v := .Values.api.env }}
 - {name: {{ $k }}, value: {{ $v | quote }}}
 {{- end }}

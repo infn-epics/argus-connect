@@ -1,7 +1,8 @@
 # Defaults. What an installation decides is in a file of its own, such as values-k8sda.yaml.
 # docs/installation.md goes through it step by step.
 
-# Made by hand, never in Git: database-url, token-pepper, and postgres-password when postgres.enabled.
+# Made by hand, never in Git: database-url, token-pepper, postgres-password when postgres.enabled, and argus-key when
+# `argus` is set.
 existingSecret: argus-connect-secrets
 
 image:
@@ -33,6 +34,17 @@ providers: []
 
 # The sites whose pages may call it: the dashboards, as https://<host>, without a path.
 corsOrigins: []
+
+# ARGUS answers a message that names it (`@argus`), for who has the role argus.use. Empty: it is only a word. The entries of
+# CONNECT_ARGUS (backend/app/config.py); the gateway's key is `argus-key` of existingSecret. Each address needs its rule in
+# networkPolicy.egress.
+argus: {}
+#   llm_url: https://gateway.example.org/v1       # a language model behind an OpenAI-compatible API
+#   model: example-model
+#   proxy: http://proxy.example.org:3128          # to reach the model; not used for the rest
+#   tools:                                        # a beamline's argus-mcp server. Only its reading tools are used.
+#     btf: http://argus-mcp.btf.svc.cluster.local:8000/sse
+#   documents: http://rag-mcp.ai-platform.svc.cluster.local:8080/mcp
 
 # How long messages are kept, unless their channel says otherwise (0: for ever), and entries of the audit log.
 retentionDays: 365

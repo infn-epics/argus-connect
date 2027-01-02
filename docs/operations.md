@@ -9,6 +9,7 @@
 | **The database's node is lost** | **Connect stops until that node is back, or until a restore, which goes back to last night** |
 | Keycloak stops | Who is signed in goes on until their token ends, 5 minutes; nobody else can sign in |
 | The attachments' storage stops | Messages go on, files do not |
+| The language model or a beamline's tools stop | ARGUS says so in its answer. The rest goes on |
 
 The database is one, on one node's disk. That is enough for a pilot. Before the whole facility relies on Connect, give it a
 replicated PostgreSQL: set `postgres.enabled: false` and point `database-url` to it. It must be the primary itself or a pooler in
@@ -68,6 +69,26 @@ With `metrics.enabled` the cluster's Prometheus gets these:
 Logs are one JSON object a line, without the words of messages, tokens or addresses. In Loki:
 `{namespace="argus-connect"} | json | level=~"error|warning"`. An error shown to a person has a number in the answer's
 `X-Request-Id`, which is `request_id` in the log.
+
+## ARGUS in the conversations
+
+`@argus` in a message makes ARGUS answer in its thread. The `argus` entry of `values-k8sda.yaml` says with what: the model's gateway,
+each beamline's argus-mcp server, the documentation search.
+
+- **Who:** accounts with the role `argus.use`. Six questions a minute each, to each replica.
+- **What it is given:** the message, and its thread up to 20 messages, without the writers' names. Never the rest of the channel, nor
+  files. This goes to the gateway of the language model.
+- **What it can do:** read. The beamlines' servers also have tools that write to the machine; Connect calls only those listed in
+  `backend/app/argus/tools.py`. Logs and configuration files are left out, because they can hold passwords and a whole channel
+  reads the answer.
+- **Whose data:** the channel's beamline. In a private conversation, the only beamline that all its people have; otherwise, and
+  in the facility's channels, only the documents.
+- **It can be wrong.** Under an answer is what it looked at; the live value is in the dashboard.
+- **When the gateway changes its models,** another one is used and named in the answer's `payload.model`. Write the new name in
+  `argus.model` when you can.
+- **How it goes:** `connect_argus_answers_total` by `state` and `connect_argus_seconds`; in the log, `logger="connect.argus"`. Each
+  question is in the audit log (`argus.ask`), without its words.
+- **Turning it off:** `argus: {}`. `@argus` is then only a word.
 
 ## Administration
 

@@ -35,4 +35,5 @@ def install(level: str = "INFO") -> None:
         logger.propagate = True
     # One line per request is written by the middleware (app/main.py), with who and how long.
     logging.getLogger("uvicorn.access").disabled = True
-    logging.getLogger("httpx").setLevel("WARNING")
+    for name in ("httpx", "httpx2", "mcp"):             # an address of a tool server has the session in it
+        logging.getLogger(name).setLevel("WARNING")

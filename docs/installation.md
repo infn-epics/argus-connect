@@ -54,7 +54,8 @@ The last line lists what an expert has, `connect.broadcast` included. Administra
 
 | Role | In Connect |
 |---|---|
-| viewer, operator (`pv.read`) | Reads and writes in the channels of their beamlines and of the facility |
+| viewer (`pv.read`) | Reads and writes in the channels of their beamlines and of the facility |
+| operator (`argus.use`) | Also asks ARGUS, with `@argus` in a message |
 | expert (`connect.broadcast`) | Also publishes announcements to their beamlines |
 | admin (`platform.admin`) | Every beamline, announcements to the whole facility, services, the audit log |
 | none, or no beamline | Nothing |
@@ -72,6 +73,16 @@ kubectl -n argus-connect create secret generic argus-connect-secrets \
   --from-literal=token-pepper="$(openssl rand -hex 32)"
 unset PW
 ```
+
+For `@argus`, copy there the key of the language model's gateway, which the platform already has. Nothing is printed:
+
+```sh
+kubectl -n argus-connect patch secret argus-connect-secrets --type=merge -p \
+  "{\"data\":{\"argus-key\":\"$(kubectl -n ai-platform get secret argus-librechat-credentials -o jsonpath='{.data.AIGW_90_API_KEY}')\"}}"
+```
+
+Without it Connect works, and ARGUS answers that its model is not available. The pods read it when they start: after a later
+change, `kubectl -n argus-connect rollout restart deployment/argus-connect-api`.
 
 Keep a copy of `token-pepper` where you keep passwords. No message depends on it, but without it the services' tokens stop
 working and are made again.
@@ -138,8 +149,10 @@ epicsConfiguration:
         branch: feat/argus-connect      # was main, until that branch is merged
 ```
 
-The dashboard is built when its pod starts, so sync BTF's application in Argo CD and restart the dashboard's pod. It takes a
-few minutes, during which BTF's dashboard does not answer: choose the moment with the control room.
+The dashboard is built when its pod starts, so sync BTF's application in Argo CD; if its pod is not replaced by that, restart it.
+The old pod answers until the new one is ready (about a minute), and stays if the build fails. People see Connect when they reload
+the page: tell the control room first. The application stays `OutOfSync` afterwards, as it was before: its chart asks for an NFS
+option (`nolock`) in a place where Kubernetes drops it.
 
 People sign in as always. The chat button in the top bar opens Connect in place of the old chat. The history of the old chat is not
 moved; it is still there if you go back.

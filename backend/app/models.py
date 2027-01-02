@@ -106,6 +106,22 @@ class ServiceToken(Base):
     last_used_at: Mapped[Optional[datetime]] = _when(nullable=True)
 
 
+# ------------------------------------------------------------------------------------------------ ARGUS
+
+class ArgusQuestion(Base):
+    """An answer that is still to be written, or to be finished (app/argus/ask.py). Gone when it is."""
+    __tablename__ = "argus_questions"
+    answer_id: Mapped[str] = _ref("messages.id", primary_key=True)
+    question_id: Mapped[str] = _ref("messages.id", index=True)
+    person_id: Mapped[str] = _ref("persons.id", index=True)
+    # The beamline whose tools it may use.
+    scope: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    # Until when somebody is at it; past, whoever had it is gone.
+    lease_until: Mapped[Optional[datetime]] = _when(nullable=True)
+    created_at: Mapped[datetime] = _when(default=now, index=True)
+
+
 # ------------------------------------------------------------------------------------------------ channels
 
 CHANNEL_KINDS = ("public", "restricted", "private", "direct", "group", "announcement", "feed", "argus")

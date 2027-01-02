@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import os
 from dataclasses import dataclass, field
+from typing import Optional
 
 
 class ConfigError(RuntimeError):
@@ -68,6 +69,42 @@ def _providers(raw: str) -> dict[str, Provider]:
 
 
 @dataclass(frozen=True)
+class Argus:
+    """`@argus` in a message is answered (app/argus/). In CONNECT_ARGUS:
+
+        {"llm_url": "https://gateway.example/v1", "model": "qwen", "proxy": "http://proxy.example:3128",
+         "tools": {"btf": "http://argus-mcp.btf.svc:8000/sse"}, "documents": "http://rag-mcp.ai.svc:8080/mcp"}
+    """
+    llm_url: str                # OpenAI-compatible
+    model: str
+    key: str = ""               # CONNECT_ARGUS_KEY
+    proxy: str = ""             # only for the model; the tools are inside the cluster
+    tools: dict = field(default_factory=dict)               # beamline -> its argus-mcp server
+    documents: str = ""         # the documentation search
+    extra: dict = field(default_factory=dict)               # more fields of the model's requests
+    seconds: int = 150
+    at_once: int = 3            # answers being written, on each replica
+    per_minute: int = 6         # questions of one person, to each replica
+
+
+def _argus(raw: str, key: str) -> Optional[Argus]:
+    if not raw.strip():
+        return None
+    try:
+        a = json.loads(raw)
+        known = {k: a.pop(k) for k in ("llm_url", "model", "proxy", "documents", "extra", "seconds", "at_once", "per_minute") if a.get(k)}
+        tools = {str(s).lower(): str(u) for s, u in (a.pop("tools", None) or {}).items()}
+    except (ValueError, AttributeError) as e:
+        raise ConfigError(f"CONNECT_ARGUS is not valid: {e}") from e
+    if not known.get("llm_url") or not known.get("model"):
+        raise ConfigError("CONNECT_ARGUS needs llm_url and model")
+    if [k for k, v in a.items() if v]:
+        raise ConfigError(f"CONNECT_ARGUS has unknown entries: {', '.join(a)}")
+    known["llm_url"] = known["llm_url"].rstrip("/")
+    return Argus(key=key, tools=tools, **known)
+
+
+@dataclass(frozen=True)
 class Settings:
     database_url: str
     providers: dict[str, Provider]
@@ -85,6 +122,8 @@ class Settings:
     writes_per_minute: int
     token_pepper: str
     pool_size: int
+    # None: `@argus` is only a word.
+    argus: Optional[Argus] = None
 
 
 def _int(name: str, default: int) -> int:
@@ -121,6 +160,7 @@ def load() -> Settings:
         writes_per_minute=_int("CONNECT_WRITES_PER_MINUTE", 120),
         token_pepper=os.environ.get("CONNECT_TOKEN_PEPPER", ""),
         pool_size=_int("CONNECT_DB_POOL", 10),
+        argus=_argus(os.environ.get("CONNECT_ARGUS", ""), os.environ.get("CONNECT_ARGUS_KEY", "")),
     )
 
 

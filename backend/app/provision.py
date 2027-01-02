@@ -61,6 +61,10 @@ def find(db: Session, key: str) -> Channel | None:
 
 if __name__ == "__main__":
     from app import logs
+    from app.argus import ask
     logs.install()
     with SessionLocal() as session:
+        if settings.argus is None:
+            ask.forget(session)
+            session.commit()
         log.info("channels provisioned", extra={"made": run(session), "scopes": list(settings.scopes)})

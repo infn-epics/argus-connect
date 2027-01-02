@@ -20,12 +20,15 @@ from websockets.sync.client import connect
 
 BACKEND = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND))
+from devtools.argus import KEY, Argus  # noqa: E402
 from devtools.idp import Idp  # noqa: E402
 
 URL = make_url(os.environ.get("DATABASE_URL", "postgresql://connect:connect@127.0.0.1:55460/connect")).set(drivername="postgresql+psycopg")
 # A sign-in service that never answers.
 AWAY = {"kind": "roles", "issuer": "http://127.0.0.1:1/realms/away", "audience": "epik8s-services"}
 TEST_URL = URL.set(database=f"{URL.database}_test")
+# For a test that imports a part of the program: its settings are read at the import.
+os.environ.setdefault("DATABASE_URL", URL.render_as_string(hide_password=False).replace("+psycopg", ""))
 
 
 def _port() -> int:
@@ -40,11 +43,13 @@ class System:
 
     def __init__(self, tmp: Path):
         self.idp = Idp(lifetime=300).start()
+        self.argus = Argus().start()
         self.tmp = tmp
         self.env = {**os.environ, "DATABASE_URL": TEST_URL.render_as_string(hide_password=False).replace("+psycopg", ""),
                     "CONNECT_OIDC_PROVIDERS": json.dumps([*self.idp.providers(), AWAY]), "CONNECT_SCOPES": "btf,sparc,euaps", "CONNECT_FACILITY_NAME": "LNF",
                     "CONNECT_ATTACHMENTS_DIR": str(tmp / "attachments"), "CONNECT_ATTACHMENT_MAX_BYTES": "1000000", "CONNECT_WRITES_PER_MINUTE": "6000",
-                    "CONNECT_TOKEN_PEPPER": "test"}
+                    "CONNECT_TOKEN_PEPPER": "test",
+                    "CONNECT_ARGUS": self.argus.settings(seconds=8, per_minute=600), "CONNECT_ARGUS_KEY": KEY}
         admin = create_engine(URL.set(database="postgres"), isolation_level="AUTOCOMMIT")
         with admin.connect() as c:
             c.execute(text(f'drop database if exists "{TEST_URL.database}" with (force)'))

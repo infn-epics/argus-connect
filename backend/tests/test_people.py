@@ -10,7 +10,7 @@ def test_the_same_verified_address_is_the_same_person(who):
 def test_rights_are_those_of_the_account_in_use(who):
     """The dashboard's role to announce does not come along on the phone, whose provider knows nothing of it."""
     web, phone = who("anna"), who("anna", "aai")
-    assert web.get("/v1/me").json()["capabilities"] == {"btf": ["broadcast", "post", "read"]}
+    assert web.get("/v1/me").json()["capabilities"] == {"btf": ["ask", "broadcast", "post", "read"]}
     assert phone.get("/v1/me").json()["capabilities"] == {"btf": ["post", "read"]}
     c = web.channel("btf-announcements")
     assert phone.say(c["id"], "x", expect=403)

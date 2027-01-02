@@ -8,6 +8,8 @@ CONNECTED = Gauge("connect_websockets", "Clients connected to this replica")
 FRAMES = Counter("connect_frames_total", "Frames sent to clients", ["type"])
 CLOSED = Counter("connect_websockets_closed_total", "Connections ended by this side", ["code"])
 FANOUT = Histogram("connect_fanout_seconds", "From an event's arrival to its frames being queued", buckets=(.005, .01, .025, .05, .1, .25, .5, 1, 5))
+ARGUS = Counter("connect_argus_answers_total", "Questions to ARGUS, by how they ended", ["state"])
+ARGUS_SECONDS = Histogram("connect_argus_seconds", "Time to a whole answer", buckets=(1, 2, 5, 10, 20, 30, 60, 90, 120, 180))
 BUS_UP = Gauge("connect_bus_up", "1 while this replica hears the events of the others")
 
 

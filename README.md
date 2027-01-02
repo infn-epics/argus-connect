@@ -7,7 +7,8 @@ of its own, used from the beamlines' dashboards (`epik8s-dashboard`) and, later,
 |---|---|
 | Channels for each beamline and the whole facility, private and direct conversations, threads, reactions, files, search, unread counts, presence | The live feed of the alarm server, for BTF first |
 | Announcements with priority, expiry and confirmation of who has read them | ARGUS Field |
-| Cards for alarms, machine states and the other types of message, sent by a service with its own token | ARGUS in the conversations |
+| Cards for alarms, machine states and the other types of message, sent by a service with its own token | Sharing a screen |
+| `@argus` in a message: an answer in its thread, from the beamline's live data and the documents | |
 
 **Connect acknowledges no alarm.** The alarm server stays the authority; that somebody read a message or confirmed an
 announcement says nothing about an alarm. Do not make a safety procedure depend on Connect.
@@ -18,13 +19,16 @@ announcement says nothing about an alarm. Do not make a safety procedure depend 
 dashboard ──https/wss──► nginx ──► API, 2 replicas ──► PostgreSQL     messages, who read what, audit log
     │                                 │      ▲              │
     └──sign-in──► Keycloak ◄──keys────┘      └──NOTIFY──────┘         each replica hears what the others did
-                                      └──► a shared volume            attachments
+                                      ├──► a shared volume            attachments
+                                      └──► ARGUS: a language model, the beamline's argus-mcp, the documentation search
 ```
 
 - **Who may do what** comes from the token at every request: the roles and beamlines of the `epik8s` realm. There is one rule
   for REST, the live connection, search and files (`backend/app/access.py`). Without a rule the answer is no.
 - **Nothing is lost on the way.** Every message has a number in its channel. A client that was away asks for what came after
   the last number it has.
+- **ARGUS** (`backend/app/argus/`) gets the message that names it and its thread, never the rest of a channel, and only tools that
+  read, from a fixed list. It answers with one beamline's data: the channel's, or the only one all of a conversation's people have.
 - **Writing** is only by REST and may be repeated: the same `client_id` gives the same message.
 
 | | |

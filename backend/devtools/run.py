@@ -3,7 +3,7 @@
     DATABASE_URL=postgresql://connect:connect@127.0.0.1:55460/connect python -m devtools.run [--fresh]
 
 A database of its own (`<name>_dev`; `--fresh` empties it), the identity provider that lets anybody be anybody
-(devtools/idp.py) on 8099, two replicas on 8080 and 8082, and some messages of every kind to look at. Ctrl-C ends it.
+(devtools/idp.py) on 8099, an ARGUS without a model (devtools/argus.py) on 8098, two replicas on 8080 and 8082, and some messages of every kind to look at. Ctrl-C ends it.
 """
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ import httpx
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 
+from devtools.argus import KEY, Argus
 from devtools.idp import Idp
 
 BACKEND = Path(__file__).resolve().parent.parent
@@ -65,10 +66,10 @@ def seed(idp: Idp, base: str) -> None:
 
 def main() -> None:
     url = database("--fresh" in sys.argv)
-    idp = Idp(8099).start()
+    idp, argus = Idp(8099).start(), Argus(8098).start()
     env = {**os.environ, "DATABASE_URL": url, "CONNECT_OIDC_PROVIDERS": json.dumps(idp.providers()), "CONNECT_SCOPES": "btf,sparc,euaps",
            "CONNECT_FACILITY_NAME": "LNF", "CONNECT_ATTACHMENTS_DIR": str(BACKEND / ".dev-attachments"), "CONNECT_TOKEN_PEPPER": "development",
-           "CONNECT_CORS_ORIGINS": "http://localhost:5173,http://127.0.0.1:5173"}
+           "CONNECT_CORS_ORIGINS": "http://localhost:5173,http://127.0.0.1:5173", "CONNECT_ARGUS": argus.settings(), "CONNECT_ARGUS_KEY": KEY}
     for args in (("-m", "alembic", "upgrade", "head"), ("-m", "app.provision")):
         subprocess.run([sys.executable, *args], cwd=BACKEND, env=env, check=True)
     replicas = [subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--port", str(p), "--log-level", "warning"], cwd=BACKEND, env=env) for p in PORTS]
