@@ -3,7 +3,7 @@
 
 image:
   repository: ghcr.io/infn-epics/argus-connect    # built by .github/workflows/release.yml
-  tag: "0.1.0"
+  tag: "0.2.0"
 
 facilityName: LNF
 scopes: [btf, sparc, euaps]     # as auth.keycloak.beamlines in epik8s-platform
